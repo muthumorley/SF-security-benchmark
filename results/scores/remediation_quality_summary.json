@@ -1,0 +1,128 @@
+{
+  "eu.anthropic.claude-haiku-4-5-20251001-v1_0 | Condition D": {
+    "tp_findings_scored": 14,
+    "mean_accuracy": 1.0,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.786,
+    "mean_score_out_of_10": 9.29
+  },
+  "eu.anthropic.claude-sonnet-4-6 | Condition D": {
+    "tp_findings_scored": 15,
+    "mean_accuracy": 0.933,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.733,
+    "mean_score_out_of_10": 8.89
+  },
+  "eu.anthropic.claude-sonnet-4-6 | Condition E": {
+    "tp_findings_scored": 15,
+    "mean_accuracy": 1.0,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.667,
+    "mean_score_out_of_10": 8.89
+  },
+  "ollama_gpt-oss_20b | Condition C": {
+    "tp_findings_scored": 28,
+    "mean_accuracy": 0.964,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.643,
+    "mean_score_out_of_10": 8.69
+  },
+  "eu.anthropic.claude-haiku-4-5-20251001-v1_0 | Condition C": {
+    "tp_findings_scored": 28,
+    "mean_accuracy": 0.929,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.643,
+    "mean_score_out_of_10": 8.57
+  },
+  "eu.anthropic.claude-sonnet-4-6 | Condition C": {
+    "tp_findings_scored": 28,
+    "mean_accuracy": 0.964,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.607,
+    "mean_score_out_of_10": 8.57
+  },
+  "ollama_qwen3-coder_30b | Condition E": {
+    "tp_findings_scored": 14,
+    "mean_accuracy": 0.929,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.643,
+    "mean_score_out_of_10": 8.57
+  },
+  "ollama_gpt-oss_20b | Condition D": {
+    "tp_findings_scored": 11,
+    "mean_accuracy": 0.909,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.636,
+    "mean_score_out_of_10": 8.49
+  },
+  "ollama_devstral_24b | Condition D": {
+    "tp_findings_scored": 15,
+    "mean_accuracy": 1.0,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.533,
+    "mean_score_out_of_10": 8.45
+  },
+  "ollama_devstral_24b | Condition E": {
+    "tp_findings_scored": 15,
+    "mean_accuracy": 1.0,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.533,
+    "mean_score_out_of_10": 8.45
+  },
+  "ollama_qwen3-coder_30b | Condition C": {
+    "tp_findings_scored": 28,
+    "mean_accuracy": 1.0,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.536,
+    "mean_score_out_of_10": 8.45
+  },
+  "ollama_devstral_24b | Condition C": {
+    "tp_findings_scored": 30,
+    "mean_accuracy": 1.0,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.467,
+    "mean_score_out_of_10": 8.22
+  },
+  "eu.anthropic.claude-haiku-4-5-20251001-v1_0 | Condition E": {
+    "tp_findings_scored": 14,
+    "mean_accuracy": 0.786,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.643,
+    "mean_score_out_of_10": 8.1
+  },
+  "ollama_gpt-oss_20b | Condition E": {
+    "tp_findings_scored": 12,
+    "mean_accuracy": 0.917,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.5,
+    "mean_score_out_of_10": 8.06
+  },
+  "eu.amazon.nova-2-lite-v1_0 | Condition E": {
+    "tp_findings_scored": 13,
+    "mean_accuracy": 0.846,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.538,
+    "mean_score_out_of_10": 7.95
+  },
+  "ollama_qwen3-coder_30b | Condition D": {
+    "tp_findings_scored": 14,
+    "mean_accuracy": 0.929,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.429,
+    "mean_score_out_of_10": 7.86
+  },
+  "eu.amazon.nova-2-lite-v1_0 | Condition C": {
+    "tp_findings_scored": 20,
+    "mean_accuracy": 0.8,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.4,
+    "mean_score_out_of_10": 7.33
+  },
+  "eu.amazon.nova-2-lite-v1_0 | Condition D": {
+    "tp_findings_scored": 11,
+    "mean_accuracy": 0.818,
+    "mean_clarity": 1.0,
+    "mean_actionability": 0.364,
+    "mean_score_out_of_10": 7.27
+  }
+}

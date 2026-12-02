@@ -83,13 +83,16 @@ def main():
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--max-tokens", type=int, default=1500)
     ap.add_argument("--scenarios", nargs="*", help="default: all")
+    ap.add_argument("--output-dir", type=Path, default=None, help="default: results/llm")
     ap.add_argument("--dry-run", action="store_true", help="write prompts only, no Bedrock calls")
     args = ap.parse_args()
 
     system = (PROMPTS / "system.txt").read_text()
     sids = args.scenarios or sorted(p.name for p in (ROOT / "scenarios").iterdir() if p.is_dir())
     safe_model = re.sub(r"[^A-Za-z0-9._-]", "_", args.model_id)
-    out_dir = ROOT / "results" / "llm"
+    out_dir = args.output_dir if args.output_dir is not None else ROOT / "results" / "llm"
+    if not out_dir.is_absolute():
+        out_dir = ROOT / out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
     if args.dry_run:
