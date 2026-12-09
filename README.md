@@ -15,22 +15,6 @@ A 30-scenario Apex benchmark used to test how well six LLMs find Salesforce secu
 
 ---
 
-## How it works
-
-```mermaid
-flowchart LR
-    A[30 Apex scenarios<br/>scenarios/] --> B[Code Analyzer<br/>baseline scan]
-    A --> C[Prompt builder<br/>condition C / D / E]
-    B -->|findings, condition E only| C
-    C --> D1[Bedrock<br/>Haiku, Sonnet, Nova]
-    C --> D2[Ollama<br/>Devstral, GPT-OSS, Qwen3]
-    D1 --> E[JSONL results<br/>results/llm/]
-    D2 --> E
-    G[(ground_truth.json)] --> F
-    E --> F[score2.py<br/>precision, recall, F1]
-    F --> H[results/scores/]
-```
-
 The model never sees `ground_truth.json`. It is only used by the scorer.
 
 ### Prompt conditions
