@@ -149,7 +149,3 @@ Each model has C (rep1, rep2), D (rep1) and E (rep1) files, plus six full Bedroc
 </details>
 
 ---
-
-## Pilot
-
-A 10-scenario pilot (5 categories x 1 vulnerable + 1 secure) was run first. It is not part of the dissertation analysis and its files are not included.
