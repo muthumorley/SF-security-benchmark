@@ -9,7 +9,6 @@ MSc Research Project: *AI-Augmented Salesforce Security Hardening: LLM-Guided Mi
 ```
 scenarios/<ID>/force-app/main/default/   Apex + metadata (what the tools see)
 ground_truth.json                        all 30 answer keys (the definitive answer key)
-archive/ground_truth.pilot-10-scenarios.json   original 10-scenario pilot answer key (archived)
 prompts/                                 fixed prompt templates (system, guidance, structured checks)
 scripts/run_code_analyzer.sh             baseline: Salesforce Code Analyzer v5.16, all Security rules
 scripts/bedrock_runner.py                LLM runs on Amazon Bedrock (eu.* prefix), conditions C–E
@@ -132,7 +131,7 @@ Conditions: C = system + security guidance · D = C + structured checks · E = D
 
 ## Pilot (10 scenarios)
 
-The original pilot ran 5 categories × 2 scenarios (1 vulnerable + 1 secure). Its original answer key is preserved in `archive/ground_truth.pilot-10-scenarios.json`. Partial pilot outputs and failed endpoint attempts are omitted; they are not used in the dissertation analysis.
+The original pilot ran 5 categories × 2 scenarios (1 vulnerable + 1 secure). Its answer key, partial outputs, and failed endpoint attempts are not included because they are not used in the dissertation analysis.
 
 **Pilot Code Analyzer baseline (v5.16.0, 10 scenarios):**
 TP 4 · FP 0 · FN 1 · TN 5 → precision 1.00, recall 0.80, F1 0.89; category accuracy 0.75.
