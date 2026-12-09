@@ -1,19 +1,19 @@
-"""Run benchmark scenarios through an Amazon Bedrock model and save the outputs.
+"""Run benchmark scenarios through Amazon Bedrock.
 
-Conditions (RQ4):
-  A  Apex only
-  B  Apex + metadata
-  C  Apex + metadata + Salesforce security guidance
-  D  C + structured security checks
-  E  D + Salesforce Code Analyzer findings (fed-in; run scripts/run_code_analyzer.sh first)
+Conditions:
+  A: Apex only
+  B: Apex and metadata
+  C: B plus security guidance
+  D: C plus structured checks
+  E: D plus Code Analyzer findings
 
-The answer key (ground_truth.json) is never read or sent to the model.
+Condition E needs Code Analyzer results. Ground truth is never sent to the model.
 
 Examples:
   python scripts/bedrock_runner.py --model-id <bedrock model id> --condition B --dry-run
   python scripts/bedrock_runner.py --model-id <bedrock model id> --condition B --rep 1 --region eu-west-1
 
-Output: results/llm/<model>__<condition>__rep<n>.jsonl (one line per scenario)
+Writes one JSONL record per scenario to results/llm/<model>__<condition>__rep<n>.jsonl.
 """
 import argparse
 import json
@@ -103,7 +103,7 @@ def main():
         print(f"Wrote {len(sids)} prompts to {d}")
         return
 
-    import boto3  # imported here so --dry-run works without AWS
+    import boto3  # Dry runs do not need the Bedrock SDK.
     client = boto3.client("bedrock-runtime", region_name=args.region)
     out = out_dir / f"{safe_model}__{args.condition}__rep{args.rep}.jsonl"
     with open(out, "w") as fh:
@@ -129,7 +129,7 @@ def main():
             fh.flush()
             print(f"{sid}: vulnerable={rec['output'] and rec['output'].get('vulnerable')} "
                   f"tokens={rec['input_tokens']}/{rec['output_tokens']} {latency}s")
-    print(f"Saved {out}\nScore it: python scripts/score.py llm {out}")
+    print(f"Saved {out}\nScore it: python scripts/score2.py llm {out}")
 
 
 if __name__ == "__main__":

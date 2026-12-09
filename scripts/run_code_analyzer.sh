@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Runs Salesforce Code Analyzer (all Security-tagged rules) on every scenario.
-# Output: results/code_analyzer/<scenario_id>.json
-# Requires: Salesforce CLI + code-analyzer plugin (sf plugins install code-analyzer), Java 11+.
+# Run Security rules for each scenario and save findings for Condition E.
+# Write JSON to results/code_analyzer/<scenario_id>.json.
+# Requires Salesforce CLI, the Code Analyzer plugin, and Java 11+.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p results/code_analyzer

@@ -1,31 +1,20 @@
 #!/usr/bin/env python3
-"""
-remediation_scorer.py
----------------------
-Scores LLM explanation quality using Haiku 4.5 as an independent judge.
-Criteria from Mao et al. (2025): Accuracy, Clarity, Actionability (0 or 1 each).
-Only scores TRUE POSITIVE findings (model correctly detected a real vulnerability).
+"""Score true-positive remediation findings with Haiku as an LLM-as-Judge.
 
-Output:
-  results/scores/remediation_quality_per_finding.csv
-  results/scores/remediation_quality_summary.json
-
-Run from your project root:
-  cd /Users/muthukumar/Downloads/sf-security-benchmark_finall
-  python scripts/remediation_scorer.py
+Rates accuracy, clarity, and actionability from 0 to 1 (Mao et al., 2025).
+Writes per-finding and summary results under results/scores/.
+Run from the project root with: python scripts/remediation_judge.py
 """
 
 import json, os, glob, csv, time, boto3
 from collections import defaultdict
 
-# ── Settings ──────────────────────────────────────────────────────────────────
-JSONL_FOLDER   = "results/llm"          # where your run files are
-OUTPUT_FOLDER  = "results/scores"       # where to save results
-GROUND_TRUTH   = "ground_truth.json"   # your benchmark labels
+JSONL_FOLDER   = "results/llm"          # Read runs from the consolidated results folder.
+OUTPUT_FOLDER  = "results/scores"       # Keep judge scores separate from model outputs.
+GROUND_TRUTH   = "ground_truth.json"   # Use benchmark labels to select true positives.
 JUDGE_MODEL    = "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
 AWS_REGION     = "eu-west-1"
 
-# ── The question we ask the judge for each finding ────────────────────────────
 JUDGE_QUESTION = """You are a Salesforce security expert. Score this vulnerability explanation.
 
 Scenario: {scenario_id} | Category: {category} | Severity: {severity}
@@ -44,27 +33,22 @@ Answer with 1 (yes) or 0 (no) for each:
 Reply with JSON only:
 {{"accuracy": 0, "clarity": 0, "actionability": 0, "reason": "one sentence"}}"""
 
-# ── Step 1: Load ground truth labels ─────────────────────────────────────────
 with open(GROUND_TRUTH) as f:
     gt_list = json.load(f)
 
-# build a simple lookup: scenario_id -> True/False (is it vulnerable?)
 ground_truth = {}
 for item in gt_list:
     ground_truth[item["scenario_id"]] = item["label"] == "vulnerable"
 
-# ── Step 2: Find all JSONL run files ─────────────────────────────────────────
 run_files = sorted(glob.glob(os.path.join(JSONL_FOLDER, "*.jsonl")))
 print(f"Found {len(run_files)} run files.\n")
 
-# ── Step 3: Connect to Bedrock ────────────────────────────────────────────────
 bedrock = boto3.client("bedrock-runtime", region_name=AWS_REGION)
 
-# ── Step 4: Score each true-positive finding ──────────────────────────────────
 all_rows = []
 
 for run_file in run_files:
-    # get model, condition, rep from filename e.g. eu.anthropic.claude-sonnet-4-6__C__rep1.jsonl
+    # Split names like model__C__rep1.jsonl into model, condition, and rep.
     name = os.path.basename(run_file).replace(".jsonl", "")
     parts = name.split("__")
     if len(parts) != 3:
@@ -81,7 +65,7 @@ for run_file in run_files:
             if not isinstance(output, dict):
                 continue
 
-            # only score TRUE POSITIVES (model said vulnerable AND it really is)
+            # Only matching vulnerable predictions enter the judge sample.
             gt_label   = ground_truth.get(sid, False)
             pred_label = output.get("vulnerable", False)
             if not (gt_label and pred_label):
@@ -91,7 +75,7 @@ for run_file in run_files:
             if not findings:
                 continue
 
-            # take the first finding
+            # Score one finding per scenario to avoid weighting it by finding count.
             f0          = findings[0]
             category    = f0.get("category", "")
             severity    = f0.get("severity", "")
@@ -101,7 +85,6 @@ for run_file in run_files:
             if not explanation:
                 continue
 
-            # ask the judge
             prompt = JUDGE_QUESTION.format(
                 scenario_id=sid, category=category, severity=severity,
                 explanation=explanation, remediation=remediation
@@ -121,7 +104,7 @@ for run_file in run_files:
                     accept="application/json"
                 )
                 text = json.loads(response["body"].read())["content"][0]["text"]
-                # remove markdown fences if present
+                # Bedrock may wrap the JSON response in Markdown fences.
                 text = text.strip().lstrip("```json").lstrip("```").rstrip("```").strip()
                 scores = json.loads(text)
             except Exception as e:
@@ -143,9 +126,8 @@ for run_file in run_files:
                 "reason": scores.get("reason", "")
             })
 
-            time.sleep(0.3)  # avoid rate limits
+            time.sleep(0.3)  # Reduce throttling between requests.
 
-# ── Step 5: Save per-finding CSV ──────────────────────────────────────────────
 os.makedirs(OUTPUT_FOLDER, exist_ok=True)
 csv_path = os.path.join(OUTPUT_FOLDER, "remediation_quality_per_finding.csv")
 fields = ["model","condition","rep","scenario_id","category","severity",
@@ -158,7 +140,6 @@ with open(csv_path, "w", newline="") as f:
 
 print(f"\nSaved: {csv_path}")
 
-# ── Step 6: Build summary (mean per model+condition) ─────────────────────────
 summary = defaultdict(lambda: {"accuracy":[], "clarity":[], "actionability":[], "total":[]})
 for r in all_rows:
     if r["accuracy"] < 0:
@@ -180,7 +161,6 @@ for key, v in summary.items():
         "mean_score_out_of_10": round(sum(v["total"]) / n, 2)
     }
 
-# sort best to worst
 summary_out = dict(sorted(summary_out.items(),
                           key=lambda x: x[1]["mean_score_out_of_10"], reverse=True))
 
@@ -190,7 +170,6 @@ with open(json_path, "w") as f:
 
 print(f"Saved: {json_path}")
 
-# ── Step 7: Print results table ───────────────────────────────────────────────
 print("\n── RESULTS ──────────────────────────────────────────────────────────────")
 print(f"{'Model | Condition':<60} {'N':>4} {'Acc':>5} {'Cla':>5} {'Act':>5} {'Score/10':>8}")
 print("-" * 85)

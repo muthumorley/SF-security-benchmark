@@ -1,19 +1,18 @@
-"""Run benchmark scenarios through an Amazon Bedrock model and save the outputs.
+"""Run benchmark scenarios through Ollama.
 
-Conditions (RQ4):
-  A  Apex only
-  B  Apex + metadata
-  C  Apex + metadata + Salesforce security guidance
-  D  C + structured security checks
-  E  D + Salesforce Code Analyzer findings (fed-in; run scripts/run_code_analyzer.sh first)
+Conditions:
+  A: Apex only
+  B: Apex and metadata
+  C: B plus security guidance
+  D: C plus structured checks
+  E: D plus Code Analyzer findings
 
-The answer key (ground_truth.json) is never read or sent to the model.
+Condition E needs Code Analyzer results. Ground truth is never sent to Ollama.
 
 Examples:
-  python scripts/bedrock_runner.py --model-id <bedrock model id> --condition B --dry-run
-  python scripts/bedrock_runner.py --model-id <bedrock model id> --condition B --rep 1 --region eu-west-1
+  python scripts/ollamaTest.py --model-id <ollama model id> --condition C
 
-Output: results/llm/<model>__<condition>__rep<n>.jsonl (one line per scenario)
+Writes one JSONL record per scenario to results/llm/ollama_<model>__<condition>__rep<n>.jsonl.
 """
 import argparse
 import json
@@ -75,7 +74,7 @@ def parse_json(text):
 
 
 def call_ollama(args, system, prompt):
-    """Call a local Ollama model with the same system prompt, user prompt and settings as Bedrock."""
+    """Send a chat request to Ollama and return its text and token counts."""
     import urllib.request
     body = {
         "model": args.model_id,
@@ -94,16 +93,13 @@ def call_ollama(args, system, prompt):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model-id", required=True, help="Bedrock model or inference profile id")
+    ap.add_argument("--model-id", required=True, help="Ollama model name")
     ap.add_argument("--condition", choices=list("ABCDE"), required=True)
     ap.add_argument("--rep", type=int, default=1)
-    ap.add_argument("--region", default="eu-west-1")
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--max-tokens", type=int, default=1500)
     ap.add_argument("--scenarios", nargs="*", help="default: all")
-    ap.add_argument("--dry-run", action="store_true", help="write prompts only, no Bedrock calls")
-    ap.add_argument("--backend", choices=["bedrock", "ollama"], default="bedrock",
-                    help="bedrock (AWS, default) or ollama (local model, code never leaves the machine)")
+    ap.add_argument("--dry-run", action="store_true", help="write prompts only, no Ollama calls")
     ap.add_argument("--ollama-url", default="http://localhost:11434", help="Ollama server address")
     args = ap.parse_args()
 
@@ -121,32 +117,17 @@ def main():
         print(f"Wrote {len(sids)} prompts to {d}")
         return
 
-    if args.backend == "bedrock":
-        import boto3  # imported here so --dry-run and ollama work without AWS
-        client = boto3.client("bedrock-runtime", region_name=args.region)
-    else:
-        safe_model = "ollama_" + safe_model
+    safe_model = "ollama_" + safe_model
 
     out = out_dir / f"{safe_model}__{args.condition}__rep{args.rep}.jsonl"
     with open(out, "w") as fh:
         for sid in sids:
             prompt = build_prompt(sid, args.condition)
             t0 = time.time()
-            if args.backend == "bedrock":
-                resp = client.converse(
-                    modelId=args.model_id,
-                    system=[{"text": system}],
-                    messages=[{"role": "user", "content": [{"text": prompt}]}],
-                    inferenceConfig={"temperature": args.temperature, "maxTokens": args.max_tokens},
-                )
-                text = "".join(c.get("text", "") for c in resp["output"]["message"]["content"])
-                usage = resp.get("usage", {})
-                in_tok, out_tok = usage.get("inputTokens"), usage.get("outputTokens")
-            else:
-                text, in_tok, out_tok = call_ollama(args, system, prompt)
+            text, in_tok, out_tok = call_ollama(args, system, prompt)
             latency = round(time.time() - t0, 2)
             rec = {
-                "scenario_id": sid, "model": args.model_id, "backend": args.backend,
+                "scenario_id": sid, "model": args.model_id, "backend": "ollama",
                 "condition": args.condition, "rep": args.rep,
                 "temperature": args.temperature, "latency_s": latency,
                 "input_tokens": in_tok, "output_tokens": out_tok,
@@ -156,7 +137,7 @@ def main():
             fh.flush()
             print(f"{sid}: vulnerable={rec['output'] and rec['output'].get('vulnerable')} "
                   f"tokens={rec['input_tokens']}/{rec['output_tokens']} {latency}s")
-    print(f"Saved {out}\nScore it: python scripts/score.py llm {out}")
+    print(f"Saved {out}\nScore it: python scripts/score2.py llm {out}")
 
 
 if __name__ == "__main__":

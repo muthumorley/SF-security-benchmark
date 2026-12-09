@@ -1,9 +1,9 @@
-"""Score tool predictions against the benchmark ground truth.
+"""Score Code Analyzer or LLM predictions against benchmark ground truth.
 
 Usage:
-  python scripts/score.py code_analyzer                 # Salesforce Code Analyzer baseline
-  python scripts/score.py llm results/llm/<run>.jsonl   # an LLM run from bedrock_runner.py
-  python scripts/score.py union results/llm/<run>.jsonl # Code Analyzer OR LLM (post-hoc union)
+  python scripts/score2.py code_analyzer                 # Code Analyzer baseline
+  python scripts/score2.py llm results/llm/<run>.jsonl   # one LLM run
+  python scripts/score2.py union results/llm/<run>.jsonl # Code Analyzer OR LLM
   add --original-severity to any of these to score against the pre-revision severity labels
 
 Writes results/scores/<name>_per_scenario.csv and results/scores/<name>_summary.json.
@@ -18,8 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TRUTH = {t["scenario_id"]: t for t in json.loads((ROOT / "ground_truth.json").read_text())}
 
-# --original-severity: score against each scenario's pre-revision severity (if one was recorded),
-# so results can be reported under both the original and the revised labels.
+# Use recorded pre-revision severities to compare scores before and after the severity change.
 ORIGINAL_SEVERITY = "--original-severity" in sys.argv
 if ORIGINAL_SEVERITY:
     sys.argv.remove("--original-severity")
@@ -27,7 +26,7 @@ if ORIGINAL_SEVERITY:
         if t.get("severity_original"):
             t["severity"] = t["severity_original"]
 
-# Code Analyzer rule -> benchmark category (rules with no mapping count as detection only)
+# Unmapped security rules count as detections with category "other".
 CA_RULE_CATEGORY = {
     "ApexSOQLInjection": "C1",
     "ApexCRUDViolation": "C2",
@@ -54,8 +53,7 @@ def code_analyzer_predictions():
 
 
 def repair_json(raw):
-    """Second-chance parse of a model's raw answer.
-    Fixes formatting slips only (e.g. \\' which is not a valid JSON escape); never changes content."""
+    """Retry parsing a raw model answer after correcting invalid JSON escape backslashes."""
     if not raw:
         return None
     m = re.search(r"\{.*\}", raw, re.S)
@@ -71,7 +69,7 @@ def repair_json(raw):
     return None
 
 
-OUTPUT_STATUS = {}  # scenario_id -> "ok" | "repaired" | "invalid", filled by llm_predictions
+OUTPUT_STATUS = {}  # Track parse status for the score summary.
 
 
 def llm_predictions(path):
@@ -93,7 +91,7 @@ def llm_predictions(path):
         if status != "ok":
             detail = f"[{status.upper()}] {detail}"
         preds[rec["scenario_id"]] = {
-            # an invalid (unparseable / truncated) answer is scored as "not vulnerable", and reported separately
+            # Invalid or truncated output counts as not vulnerable and is reported separately.
             "vulnerable": bool(out.get("vulnerable")),
             "categories": sorted({f.get("category", "other") for f in findings}),
             "severity": max((f.get("severity", "None") for f in findings), key=lambda s: sev_rank.index(s) if s in sev_rank else 0, default="None"),
@@ -121,6 +119,7 @@ def score(name, preds):
     per_cat = defaultdict(lambda: defaultdict(int))
     cat_ok = sev_ok = 0
     for sid, t in TRUTH.items():
+        # Keep every ground-truth scenario in the score, even when the run has no record for it.
         p = preds.get(sid, {"vulnerable": False, "categories": [], "severity": "None", "detail": "no output"})
         actual = t["label"] == "vulnerable"
         outcome = {(True, True): "TP", (False, True): "FP", (True, False): "FN", (False, False): "TN"}[(actual, p["vulnerable"])]
