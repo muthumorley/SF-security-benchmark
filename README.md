@@ -15,8 +15,7 @@ scripts/run_code_analyzer.sh             baseline: Salesforce Code Analyzer v5.1
 scripts/bedrock_runner.py                LLM runs on Amazon Bedrock (eu.* prefix), conditions C–E
 scripts/score2.py                        compares any tool's JSONL output with the answer key
 results/code_analyzer/                   raw Code Analyzer output per scenario
-results/llm/                             full 30-scenario LLM result files (dissertation dataset)
-results/llm/archive/                     partial (10-scenario) and empty result files (pilot/failed)
+results/llm/                             LLM results: 24 primary runs plus six full reruns
 results/scores/                          per-scenario CSV + summary JSON
 ```
 
@@ -71,7 +70,7 @@ Scenario IDs: `C<category>-V<n>` = vulnerable, `C<category>-S<n>` = secure.
 
 ## Dissertation dataset — full 30-scenario result files
 
-These 24 files in `results/llm/` are the dissertation's main dataset:
+The dissertation's main dataset contains 24 full 30-scenario files in `results/llm/`:
 
 **Amazon Bedrock (eu.* prefix, eu-west-1):**
 - `eu.amazon.nova-2-lite-v1_0__C__rep1/rep2.jsonl`
@@ -84,6 +83,8 @@ These 24 files in `results/llm/` are the dissertation's main dataset:
 - `eu.anthropic.claude-sonnet-4-6__D__rep1.jsonl`
 - `eu.anthropic.claude-sonnet-4-6__E__rep1.jsonl`
 
+Six additional full 30-scenario Bedrock reruns (rep2 for conditions D and E) are also in `results/llm/`.
+
 **Local Ollama:**
 - `ollama_devstral_24b__C__rep1/rep2.jsonl`
 - `ollama_devstral_24b__D__rep1.jsonl`
@@ -94,8 +95,6 @@ These 24 files in `results/llm/` are the dissertation's main dataset:
 - `ollama_qwen3-coder_30b__C__rep1/rep2.jsonl`
 - `ollama_qwen3-coder_30b__D__rep1.jsonl`
 - `ollama_qwen3-coder_30b__E__rep1.jsonl`
-
-Partial runs and failed endpoint attempts are archived in `results/llm/archive/`.
 
 ## Run it
 
@@ -133,9 +132,7 @@ Conditions: C = system + security guidance · D = C + structured checks · E = D
 
 ## Pilot (10 scenarios)
 
-The original pilot ran 5 categories × 2 scenarios (1 vulnerable + 1 secure). Pilot result files and the original answer key are archived in:
-- `results/llm/archive/` — partial 10-scenario result files
-- `archive/ground_truth.pilot-10-scenarios.json` — original pilot answer key
+The original pilot ran 5 categories × 2 scenarios (1 vulnerable + 1 secure). Its original answer key is preserved in `archive/ground_truth.pilot-10-scenarios.json`. Partial pilot outputs and failed endpoint attempts are omitted; they are not used in the dissertation analysis.
 
 **Pilot Code Analyzer baseline (v5.16.0, 10 scenarios):**
 TP 4 · FP 0 · FN 1 · TN 5 → precision 1.00, recall 0.80, F1 0.89; category accuracy 0.75.
