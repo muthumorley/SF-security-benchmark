@@ -1,7 +1,0 @@
-__pycache__/
-*.log
-.venv/
-.sf/
-.sfdx/
-*.bak
-/archive/
