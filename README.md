@@ -1,36 +1,118 @@
 # SF Security Benchmark
 
-MSc Research Project: *AI-Augmented Salesforce Security Hardening: LLM-Guided Misconfiguration Detection and Remediation in Salesforce CI/CD Pipelines* (NCI MSc Cloud Computing, 2026).
 
-**Full benchmark: 30 scenarios — 5 categories × 6 scenarios (3 vulnerable + 3 secure).**
+**AI-Augmented Salesforce Security Hardening: LLM-Guided Misconfiguration Detection and Remediation in Salesforce CI/CD Pipelines**
+MSc Research Project, NCI MSc Cloud Computing, 2026.
 
-## Structure
+A 30-scenario Apex benchmark used to test how well six LLMs find Salesforce security problems, with and without Salesforce Code Analyzer findings in the prompt.
+
+| | |
+|---|---|
+| Scenarios | 30 (5 categories x 3 vulnerable + 3 secure) |
+| Models | 3 local (Ollama) + 3 cloud (Bedrock) |
+| Conditions | C, D, E |
+| Baseline | Salesforce Code Analyzer v5.16.0 |
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[30 Apex scenarios<br/>scenarios/] --> B[Code Analyzer<br/>baseline scan]
+    A --> C[Prompt builder<br/>condition C / D / E]
+    B -->|findings, condition E only| C
+    C --> D1[Bedrock<br/>Haiku, Sonnet, Nova]
+    C --> D2[Ollama<br/>Devstral, GPT-OSS, Qwen3]
+    D1 --> E[JSONL results<br/>results/llm/]
+    D2 --> E
+    G[(ground_truth.json)] --> F
+    E --> F[score2.py<br/>precision, recall, F1]
+    F --> H[results/scores/]
+```
+
+The model never sees `ground_truth.json`. It is only used by the scorer.
+
+### Prompt conditions
+
+| Condition | What the model gets |
+|---|---|
+| **C** | Apex + metadata + security guidance |
+| **D** | C + six structured checks |
+| **E** | D + Code Analyzer findings for that scenario |
+
+---
+
+## Project diagrams
+
+### System architecture
+
+![System architecture of the Salesforce security benchmark](system_architecture.png)
+
+### Experiment pipeline
+
+![Experiment pipeline for benchmark runs and evaluation](experiment_pipeline.png)
+
+---
+
+## Repository layout
 
 ```
-scenarios/<ID>/force-app/main/default/   Apex + metadata (what the tools see)
-ground_truth.json                        all 30 answer keys (the definitive answer key)
-prompts/                                 fixed prompt templates (system, guidance, structured checks)
-scripts/run_code_analyzer.sh             baseline: Salesforce Code Analyzer v5.16, all Security rules
-scripts/bedrock_runner.py                LLM runs on Amazon Bedrock (eu.* prefix), conditions C–E
-scripts/score2.py                        compares any tool's JSONL output with the answer key
-results/code_analyzer/                   raw Code Analyzer output per scenario
-results/llm/                             LLM results: 24 primary runs plus six full reruns
+scenarios/<ID>/force-app/main/default/   Apex + metadata for each scenario
+ground_truth.json                        answer key for all 30 scenarios
+prompts/                                 system, guidance, structured checks
+scripts/run_code_analyzer.sh             Code Analyzer baseline
+scripts/bedrock_runner.py                runs scenarios on Amazon Bedrock
+scripts/score2.py                        scores any JSONL result file
+results/code_analyzer/                   raw Code Analyzer output
+results/llm/                             LLM results (24 main runs + 6 reruns)
 results/scores/                          per-scenario CSV + summary JSON
 ```
 
 Scenario IDs: `C<category>-V<n>` = vulnerable, `C<category>-S<n>` = secure.
 
-## Categories and CWE mapping
+---
+
+## Quick start
+
+**1. Score an existing result file** (no setup beyond Python)
+
+```bash
+python3 scripts/score2.py results/llm/eu.anthropic.claude-sonnet-4-6__C__rep1.jsonl
+```
+
+**2. Code Analyzer baseline** (needs Salesforce CLI and Java 11+)
+
+```bash
+npm install -g @salesforce/cli
+sf plugins install code-analyzer
+scripts/run_code_analyzer.sh
+```
+
+**3. Run an LLM on Bedrock** (needs AWS credentials and model access in eu-west-1)
+
+```bash
+pip install -r requirements.txt
+python3 scripts/bedrock_runner.py --model-id <MODEL_ID> --condition C --rep 1 --region eu-west-1
+python3 scripts/score2.py results/llm/<MODEL_ID>__C__rep1.jsonl
+```
+
+Condition E needs step 2 finished first, because it reads `results/code_analyzer/`.
+
+---
+
+## Categories
 
 | Category | Vulnerability class | CWE |
 |---|---|---|
-| C1 | SOQL Injection | CWE-89 |
+| C1 | SOQL injection | CWE-89 |
 | C2 | CRUD / FLS bypass | CWE-862 |
 | C3 | Sharing misconfiguration | CWE-284 |
 | C4 | Excessive permissions | CWE-250 |
 | C5 | Guest user exposure | CWE-306 |
 
-## Full 30-scenario ground truth
+<details>
+<summary>Full 30-scenario ground truth</summary>
 
 | ID | Category | Label | Severity |
 |---|---|---|---|
@@ -65,75 +147,25 @@ Scenario IDs: `C<category>-V<n>` = vulnerable, `C<category>-S<n>` = secure.
 | C5-S02 | Guest user | secure | – |
 | C5-S03 | Guest user | secure | – |
 
-> **Label revision note:** C1-V01 severity was revised from High → Medium after the pilot phase. All dissertation experiment results were scored against the current `ground_truth.json` (Medium).
+> **Label revision:** the severity of C1-V01 was revised from High to Medium after the pilot. All results were scored against the current `ground_truth.json`.
 
-## Dissertation dataset — full 30-scenario result files
+</details>
 
-The dissertation's main dataset contains 24 full 30-scenario files in `results/llm/`:
+<details>
+<summary>Result files in results/llm/</summary>
 
-**Amazon Bedrock (eu.* prefix, eu-west-1):**
-- `eu.amazon.nova-2-lite-v1_0__C__rep1/rep2.jsonl`
-- `eu.amazon.nova-2-lite-v1_0__D__rep1.jsonl`
-- `eu.amazon.nova-2-lite-v1_0__E__rep1.jsonl`
-- `eu.anthropic.claude-haiku-4-5-20251001-v1_0__C__rep1/rep2.jsonl`
-- `eu.anthropic.claude-haiku-4-5-20251001-v1_0__D__rep1.jsonl`
-- `eu.anthropic.claude-haiku-4-5-20251001-v1_0__E__rep1.jsonl`
-- `eu.anthropic.claude-sonnet-4-6__C__rep1/rep2.jsonl`
-- `eu.anthropic.claude-sonnet-4-6__D__rep1.jsonl`
-- `eu.anthropic.claude-sonnet-4-6__E__rep1.jsonl`
+File name pattern: `<model>__<condition>__rep<n>.jsonl`
 
-Six additional full 30-scenario Bedrock reruns (rep2 for conditions D and E) are also in `results/llm/`.
+**Amazon Bedrock** (`eu.*` profiles, eu-west-1): `eu.amazon.nova-2-lite-v1_0`, `eu.anthropic.claude-haiku-4-5-20251001-v1_0`, `eu.anthropic.claude-sonnet-4-6`
 
-**Local Ollama:**
-- `ollama_devstral_24b__C__rep1/rep2.jsonl`
-- `ollama_devstral_24b__D__rep1.jsonl`
-- `ollama_devstral_24b__E__rep1.jsonl`
-- `ollama_gpt-oss_20b__C__rep1/rep2.jsonl`
-- `ollama_gpt-oss_20b__D__rep1.jsonl`
-- `ollama_gpt-oss_20b__E__rep1.jsonl`
-- `ollama_qwen3-coder_30b__C__rep1/rep2.jsonl`
-- `ollama_qwen3-coder_30b__D__rep1.jsonl`
-- `ollama_qwen3-coder_30b__E__rep1.jsonl`
+**Local Ollama:** `ollama_devstral_24b`, `ollama_gpt-oss_20b`, `ollama_qwen3-coder_30b`
 
-## Run it
+Each model has C (rep1, rep2), D (rep1) and E (rep1) files, plus six full Bedrock reruns for D and E.
 
-**1. Score a result file:**
-```bash
-python3 scripts/score2.py results/llm/eu.anthropic.claude-sonnet-4-6__C__rep1.jsonl
-```
+</details>
 
-**2. Code Analyzer baseline** (needs Salesforce CLI + Java 11+):
-```bash
-npm install -g @salesforce/cli
-sf plugins install code-analyzer
-scripts/run_code_analyzer.sh
-```
+---
 
-**3. LLM runs on Bedrock** (AWS credentials from Learner Lab; model access enabled):
-```bash
-pip install -r requirements.txt
-# Dry run first (checks prompts, no cost):
-python3 scripts/bedrock_runner.py --model-id <MODEL_ID> --condition C --dry-run
-# Full run:
-python3 scripts/bedrock_runner.py --model-id <MODEL_ID> --condition C --rep 1 --region eu-west-1
-python3 scripts/score2.py results/llm/<MODEL_ID>__C__rep1.jsonl
-```
+## Pilot
 
-Conditions: C = system + security guidance · D = C + structured checks · E = D + Code Analyzer findings.
-
-## Prompt conditions
-
-| Condition | Contents |
-|---|---|
-| C | system.txt + guidance.txt |
-| D | C + structured_checks.txt |
-| E | D + Code Analyzer findings per scenario |
-
-## Pilot (10 scenarios)
-
-The original pilot ran 5 categories × 2 scenarios (1 vulnerable + 1 secure). Its answer key, partial outputs, and failed endpoint attempts are not included because they are not used in the dissertation analysis.
-
-**Pilot Code Analyzer baseline (v5.16.0, 10 scenarios):**
-TP 4 · FP 0 · FN 1 · TN 5 → precision 1.00, recall 0.80, F1 0.89; category accuracy 0.75.
-
-Pilot results are not used in the dissertation analysis.
+A 10-scenario pilot (5 categories x 1 vulnerable + 1 secure) was run first. It is not part of the dissertation analysis and its files are not included.
