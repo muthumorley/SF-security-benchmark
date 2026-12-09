@@ -1,7 +1,7 @@
 # SF Security Benchmark
 
 
-**AI-Augmented Salesforce Security Hardening: LLM-Guided Misconfiguration Detection and Remediation in Salesforce CI/CD Pipelines**
+**AI-Augmented Salesforce Security Hardening: LLM-Guided Misconfiguration Detection and Remediation in Salesforce**
 MSc Research Project, NCI MSc Cloud Computing, 2026.
 
 A 30-scenario Apex benchmark used to test how well six LLMs find Salesforce security problems, with and without Salesforce Code Analyzer findings in the prompt.
